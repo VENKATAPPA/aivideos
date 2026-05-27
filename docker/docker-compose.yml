@@ -1,0 +1,201 @@
+version: "3.9"
+
+# ============================================================
+# CineGen AI — Full Stack Docker Compose
+# ============================================================
+
+x-ai-service-defaults: &ai-defaults
+  restart: unless-stopped
+  networks: [cinegen-net]
+  env_file: [.env]
+  depends_on: [redis]
+
+services:
+
+  # ----------------------------------------------------------
+  # Infrastructure
+  # ----------------------------------------------------------
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cinegen-sqlserver
+    restart: unless-stopped
+    networks: [cinegen-net]
+    environment:
+      SA_PASSWORD:         "${SQL_SA_PASSWORD:-CineGen@2025!}"
+      ACCEPT_EULA:         "Y"
+      MSSQL_PID:           "Developer"
+    ports: ["1433:1433"]
+    volumes: [sqlserver-data:/var/opt/mssql]
+
+  redis:
+    image: redis:7-alpine
+    container_name: cinegen-redis
+    restart: unless-stopped
+    networks: [cinegen-net]
+    ports: ["6379:6379"]
+    volumes: [redis-data:/data]
+    command: redis-server --appendonly yes --requirepass "${REDIS_PASSWORD:-cinegen_redis}"
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    container_name: cinegen-azurite
+    restart: unless-stopped
+    networks: [cinegen-net]
+    ports: ["10000:10000", "10001:10001", "10002:10002"]
+    volumes: [azurite-data:/data]
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+
+  # ----------------------------------------------------------
+  # ASP.NET Core Backend
+  # ----------------------------------------------------------
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../docker/Dockerfile.backend
+    container_name: cinegen-backend
+    restart: unless-stopped
+    networks: [cinegen-net]
+    env_file: [.env]
+    environment:
+      ASPNETCORE_ENVIRONMENT:   "Production"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=CineGenAI;User Id=sa;Password=${SQL_SA_PASSWORD:-CineGen@2025!};TrustServerCertificate=True;"
+      Redis__ConnectionString:  "redis:6379,password=${REDIS_PASSWORD:-cinegen_redis}"
+    ports: ["5000:80"]
+    depends_on: [sqlserver, redis, azurite]
+
+  # ----------------------------------------------------------
+  # Next.js Frontend
+  # ----------------------------------------------------------
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: cinegen-frontend
+    restart: unless-stopped
+    networks: [cinegen-net]
+    environment:
+      NEXT_PUBLIC_API_URL: "http://backend/api"
+    ports: ["3000:3000"]
+    depends_on: [backend]
+
+  # ----------------------------------------------------------
+  # AI Microservices (GPU-enabled in prod)
+  # ----------------------------------------------------------
+  ai-screenplay:
+    <<: *ai-defaults
+    build:
+      context: ../ai-services/screenplay
+      dockerfile: ../../docker/Dockerfile.ai
+    container_name: cinegen-ai-screenplay
+    environment:
+      SERVICE_PORT: "8001"
+    ports: ["8001:8001"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  ai-storyboard:
+    <<: *ai-defaults
+    build:
+      context: ../ai-services/storyboard
+      dockerfile: ../../docker/Dockerfile.ai
+    container_name: cinegen-ai-storyboard
+    environment:
+      SERVICE_PORT: "8002"
+    ports: ["8002:8002"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  ai-character:
+    <<: *ai-defaults
+    build:
+      context: ../ai-services/character
+      dockerfile: ../../docker/Dockerfile.ai
+    container_name: cinegen-ai-character
+    environment:
+      SERVICE_PORT: "8003"
+    ports: ["8003:8003"]
+
+  ai-voice:
+    <<: *ai-defaults
+    build:
+      context: ../ai-services/voice
+      dockerfile: ../../docker/Dockerfile.ai
+    container_name: cinegen-ai-voice
+    environment:
+      SERVICE_PORT: "8004"
+    ports: ["8004:8004"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  ai-video:
+    <<: *ai-defaults
+    build:
+      context: ../ai-services/video
+      dockerfile: ../../docker/Dockerfile.ai
+    container_name: cinegen-ai-video
+    environment:
+      SERVICE_PORT: "8005"
+    ports: ["8005:8005"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  ai-trailer:
+    <<: *ai-defaults
+    build:
+      context: ../ai-services/trailer
+      dockerfile: ../../docker/Dockerfile.ai
+    container_name: cinegen-ai-trailer
+    environment:
+      SERVICE_PORT: "8006"
+    ports: ["8006:8006"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # ----------------------------------------------------------
+  # NGINX Reverse Proxy
+  # ----------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: cinegen-nginx
+    restart: unless-stopped
+    networks: [cinegen-net]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx-certs:/etc/ssl/certs
+    depends_on: [backend, frontend]
+
+volumes:
+  sqlserver-data:
+  redis-data:
+  azurite-data:
+  nginx-certs:
+
+networks:
+  cinegen-net:
+    driver: bridge

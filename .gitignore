@@ -1,0 +1,65 @@
+# ============================================================
+# CineGen AI — .gitignore
+# ============================================================
+
+# Environment files — NEVER commit these
+.env
+.env.local
+.env.*.local
+docker/.env
+
+# Secrets
+*.pem
+*.key
+*.pfx
+terraform.tfvars
+*.auto.tfvars
+
+# Build outputs
+**/bin/
+**/obj/
+**/.next/
+**/out/
+**/dist/
+**/build/
+
+# Node
+**/node_modules/
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.venv/
+**/venv/
+**/*.egg-info/
+
+# AI model caches (large files)
+**/.cache/huggingface/
+**/models/
+**/*.safetensors
+**/*.bin
+**/*.ckpt
+
+# Terraform state (use remote backend)
+**/.terraform/
+**/terraform.tfstate
+**/terraform.tfstate.backup
+
+# IDE
+.vscode/settings.json
+.idea/
+*.suo
+*.user
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test coverage
+coverage/
+TestResults/

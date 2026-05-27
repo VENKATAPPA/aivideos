@@ -1,0 +1,254 @@
+# ============================================================
+# AI Microservices — GPU Node Pool Deployments
+# ============================================================
+
+# ---- Screenplay Service ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-screenplay
+  namespace: cinegen-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-screenplay
+  template:
+    metadata:
+      labels:
+        app: ai-screenplay
+    spec:
+      nodeSelector:
+        agentpool: gpunodepool          # Azure GPU node pool
+      tolerations:
+        - key: "sku"
+          operator: "Equal"
+          value: "gpu"
+          effect: "NoSchedule"
+      containers:
+        - name: ai-screenplay
+          image: cinegenacr.azurecr.io/ai-screenplay:latest
+          ports:
+            - containerPort: 8001
+          env:
+            - name: SERVICE_PORT
+              value: "8001"
+            - name: DEVICE
+              value: "cuda"
+          envFrom:
+            - secretRef:
+                name: cinegen-ai-secrets
+          resources:
+            requests:
+              memory: "8Gi"
+              cpu:    "2"
+              nvidia.com/gpu: "1"
+            limits:
+              memory: "16Gi"
+              cpu:    "4"
+              nvidia.com/gpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 120
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-screenplay-svc
+  namespace: cinegen-ai
+spec:
+  selector:
+    app: ai-screenplay
+  ports:
+    - port: 8001
+      targetPort: 8001
+  type: ClusterIP
+
+---
+# ---- Storyboard Service ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-storyboard
+  namespace: cinegen-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-storyboard
+  template:
+    metadata:
+      labels:
+        app: ai-storyboard
+    spec:
+      nodeSelector:
+        agentpool: gpunodepool
+      tolerations:
+        - key: "sku"
+          operator: "Equal"
+          value: "gpu"
+          effect: "NoSchedule"
+      containers:
+        - name: ai-storyboard
+          image: cinegenacr.azurecr.io/ai-storyboard:latest
+          ports:
+            - containerPort: 8002
+          env:
+            - name: SERVICE_PORT
+              value: "8002"
+            - name: DEVICE
+              value: "cuda"
+          envFrom:
+            - secretRef:
+                name: cinegen-ai-secrets
+          resources:
+            requests:
+              memory: "12Gi"
+              cpu:    "2"
+              nvidia.com/gpu: "1"
+            limits:
+              memory: "24Gi"
+              cpu:    "4"
+              nvidia.com/gpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 120
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-storyboard-svc
+  namespace: cinegen-ai
+spec:
+  selector:
+    app: ai-storyboard
+  ports:
+    - port: 8002
+      targetPort: 8002
+  type: ClusterIP
+
+---
+# ---- Voice Service ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-voice
+  namespace: cinegen-ai
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ai-voice
+  template:
+    metadata:
+      labels:
+        app: ai-voice
+    spec:
+      nodeSelector:
+        agentpool: gpunodepool
+      tolerations:
+        - key: "sku"
+          operator: "Equal"
+          value: "gpu"
+          effect: "NoSchedule"
+      containers:
+        - name: ai-voice
+          image: cinegenacr.azurecr.io/ai-voice:latest
+          ports:
+            - containerPort: 8004
+          env:
+            - name: SERVICE_PORT
+              value: "8004"
+            - name: DEVICE
+              value: "cuda"
+          envFrom:
+            - secretRef:
+                name: cinegen-ai-secrets
+          resources:
+            requests:
+              memory: "8Gi"
+              cpu:    "2"
+              nvidia.com/gpu: "1"
+            limits:
+              memory: "16Gi"
+              cpu:    "4"
+              nvidia.com/gpu: "1"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-voice-svc
+  namespace: cinegen-ai
+spec:
+  selector:
+    app: ai-voice
+  ports:
+    - port: 8004
+      targetPort: 8004
+  type: ClusterIP
+
+---
+# ---- Video Service ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-video
+  namespace: cinegen-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-video
+  template:
+    metadata:
+      labels:
+        app: ai-video
+    spec:
+      nodeSelector:
+        agentpool: gpunodepool
+      tolerations:
+        - key: "sku"
+          operator: "Equal"
+          value: "gpu"
+          effect: "NoSchedule"
+      containers:
+        - name: ai-video
+          image: cinegenacr.azurecr.io/ai-video:latest
+          ports:
+            - containerPort: 8005
+          env:
+            - name: SERVICE_PORT
+              value: "8005"
+            - name: DEVICE
+              value: "cuda"
+          envFrom:
+            - secretRef:
+                name: cinegen-ai-secrets
+          resources:
+            requests:
+              memory: "20Gi"
+              cpu:    "4"
+              nvidia.com/gpu: "1"
+            limits:
+              memory: "40Gi"
+              cpu:    "8"
+              nvidia.com/gpu: "1"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-video-svc
+  namespace: cinegen-ai
+spec:
+  selector:
+    app: ai-video
+  ports:
+    - port: 8005
+      targetPort: 8005
+  type: ClusterIP

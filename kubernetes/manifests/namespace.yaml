@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cinegen-ai
+  labels:
+    app: cinegen-ai
+    environment: production

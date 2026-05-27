@@ -1,0 +1,52 @@
+{
+  "name": "cinegen-ai-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "14.2.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@reduxjs/toolkit": "2.2.3",
+    "react-redux": "9.1.2",
+    "framer-motion": "11.1.9",
+    "three": "0.164.1",
+    "@react-three/fiber": "8.16.2",
+    "@react-three/drei": "9.105.4",
+    "axios": "1.6.8",
+    "@microsoft/signalr": "8.0.0",
+    "react-hook-form": "7.51.3",
+    "zod": "3.23.4",
+    "@hookform/resolvers": "3.3.4",
+    "react-hot-toast": "2.4.1",
+    "lucide-react": "0.372.0",
+    "clsx": "2.1.1",
+    "tailwind-merge": "2.3.0",
+    "date-fns": "3.6.0",
+    "@stripe/stripe-js": "3.4.0",
+    "@stripe/react-stripe-js": "2.7.1",
+    "recharts": "2.12.5",
+    "react-dropzone": "14.2.3",
+    "react-player": "2.16.0",
+    "i18next": "23.11.3",
+    "react-i18next": "14.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.12.8",
+    "@types/react": "18.3.1",
+    "@types/react-dom": "18.3.0",
+    "@types/three": "0.164.0",
+    "typescript": "5.4.5",
+    "tailwindcss": "3.4.3",
+    "autoprefixer": "10.4.19",
+    "postcss": "8.4.38",
+    "eslint": "8.57.0",
+    "eslint-config-next": "14.2.3"
+  }
+}
